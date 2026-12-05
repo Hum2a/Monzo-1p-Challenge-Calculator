@@ -9,13 +9,7 @@ const MAX_YEAR = 2100;
 const MIN_YEAR = 2020;
 
 /** Parse and validate date string (YYYY-MM-DD) */
-export const dateStringSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)")
-  .refine((s) => {
-    const d = new Date(s + "T12:00:00Z");
-    return !isNaN(d.getTime());
-  }, "Invalid date");
+export const dateStringSchema = z.iso.date();
 
 /** Challenge length: 364 or 365 */
 export const challengeLengthSchema = z
@@ -78,6 +72,11 @@ export const emailPrefsSchema = z.object({
   basePence: z.number().int().min(1).max(100),
   switchDay: z.number().int().min(1).max(365).nullable().optional(),
   switchBasePence: z.number().int().min(1).max(100).nullable().optional(),
+}).refine(({ switchDay, switchBasePence, challengeLength }) => (
+  switchDay == null ? switchBasePence == null : switchBasePence != null && switchDay <= challengeLength
+), {
+  path: ["switchDay"],
+  message: "Choose a rate and a switch day within the challenge",
 });
 
 export type EmailPrefs = z.infer<typeof emailPrefsSchema>;

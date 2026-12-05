@@ -15,10 +15,7 @@ const worker = {
   fetch: handler.fetch,
 
   /**
-   * Optional Cloudflare scheduled handler.
-   * Free plan: cron triggers are disabled in wrangler (account limit).
-   * Monthly emails run via GitHub Actions (.github/workflows/monthly-transfer-email.yml).
-   * Re-enable wrangler triggers.crons when on Workers Paid if preferred.
+   * Invoke OpenNext in-process so scheduled requests never reach the public edge.
    */
   async scheduled(
     _controller: ScheduledController,
@@ -29,37 +26,21 @@ const worker = {
     const secret = env.CRON_SECRET;
 
     if (!baseUrl || !secret) {
-      console.error(
-        "[scheduled] AUTH_URL or CRON_SECRET missing; skipping monthly transfer emails"
-      );
-      return;
+      throw new Error("[scheduled] Missing AUTH_URL or CRON_SECRET");
     }
 
     const url = `${baseUrl.replace(/\/$/, "")}/api/cron/monthly-transfer`;
 
-    ctx.waitUntil(
-      fetch(url, {
+    const response: Response = await handler.fetch(new Request(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${secret}`,
           "Content-Type": "application/json",
         },
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const body = await res.text().catch(() => "");
-            console.error(
-              `[scheduled] monthly-transfer failed: ${res.status} ${body.slice(0, 200)}`
-            );
-            return;
-          }
-          const json = await res.json().catch(() => null);
-          console.log("[scheduled] monthly-transfer ok", json);
-        })
-        .catch((err: unknown) => {
-          console.error("[scheduled] monthly-transfer error", err);
-        })
-    );
+    }), env, ctx);
+    const summary = await response.json();
+    console.log(JSON.stringify({ event: "monthly-transfer", status: response.status, summary }));
+    if (!response.ok) throw new Error(`Monthly transfer failed (${response.status})`);
   },
 };
 

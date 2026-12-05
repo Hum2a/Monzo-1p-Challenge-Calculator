@@ -107,9 +107,9 @@ Copy-first motion components live under `src/components/animate-ui`, `magicui`, 
 
 ### Monthly transfer emails
 
-Monthly emails are **opt-in**. Turn them on in the calculator’s **Email** tab and choose **Save reminder**. On the 1st of each month at **08:00 UTC**, [GitHub Actions](.github/workflows/monthly-transfer-email.yml) calls `/api/cron/monthly-transfer` (Cloudflare Worker cron triggers are disabled on Free — 5 crons/account limit).
+Monthly emails are **opt-in**. Turn them on in the calculator’s **Email** tab and choose **Save reminder**. The Cloudflare Worker runs the job on the first of each month at **08:00 UTC** and retries outstanding deliveries at **09:00 UTC**. The deploy workflow applies the additive SQL in `prisma/monthly-reminder.sql` before publishing the Worker.
 
-Ensure repo secrets include `AUTH_URL` and `CRON_SECRET`. You can also run manually via **Actions → Monthly transfer emails → Run workflow**, or:
+Ensure repo secrets include `AUTH_URL` and `CRON_SECRET`. To run the job manually against a local instance:
 
 ```bash
 # Production deploy always syncs Cloudflare secrets from .dev.vars.production, then builds and deploys
@@ -117,7 +117,6 @@ npm run deploy
 
 # Manually fire the monthly email job (uses CRON_SECRET + AUTH_URL)
 npm run cron:trigger
-npm run cron:trigger -- https://monzo-1p-challenge-calculator.online
 ```
 
 ## How the Math Works

@@ -32,6 +32,8 @@ export async function GET(request: Request) {
         challengeStart: true,
         challengeLength: true,
         basePence: true,
+        switchDay: true,
+        switchBasePence: true,
       },
     });
 
@@ -44,6 +46,8 @@ export async function GET(request: Request) {
       challengeStart: user.challengeStart,
       challengeLength: user.challengeLength === 365 ? 365 : 364,
       basePence: user.basePence,
+      switchDay: user.switchDay,
+      switchBasePence: user.switchBasePence,
     });
   } catch (err) {
     console.error("[email-prefs] GET error:", err);
@@ -73,7 +77,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const { monthlyEmailEnabled, challengeStart, challengeLength, basePence } =
+    const { monthlyEmailEnabled, challengeStart, challengeLength, basePence, switchDay, switchBasePence } =
       parsed.data;
 
     const updated = await db.user.update({
@@ -83,12 +87,16 @@ export async function PATCH(request: Request) {
         challengeStart: challengeStart === undefined ? undefined : challengeStart,
         challengeLength,
         basePence,
+        switchDay,
+        switchBasePence,
       },
       select: {
         monthlyEmailEnabled: true,
         challengeStart: true,
         challengeLength: true,
         basePence: true,
+        switchDay: true,
+        switchBasePence: true,
       },
     });
 
@@ -97,6 +105,8 @@ export async function PATCH(request: Request) {
       challengeStart: updated.challengeStart,
       challengeLength: updated.challengeLength === 365 ? 365 : 364,
       basePence: updated.basePence,
+      switchDay: updated.switchDay,
+      switchBasePence: updated.switchBasePence,
     });
   } catch (err) {
     console.error("[email-prefs] PATCH error:", err);

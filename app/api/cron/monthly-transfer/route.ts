@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       month,
       year,
       ...result,
-    });
+    }, { status: result.errors > 0 ? 502 : 200 });
   } catch (err) {
     console.error("[cron/monthly-transfer] Error:", err);
     return NextResponse.json(

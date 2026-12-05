@@ -47,7 +47,7 @@ export const getDb = cache(() => createPrismaClient());
  * Resolves to a per-request client via React `cache()`.
  */
 export const db = new Proxy({} as PrismaClient, {
-  get(_target, prop, receiver) {
+  get(_target, prop) {
     const client = getDb();
     const value = Reflect.get(client, prop, client);
     if (typeof value === "function") {

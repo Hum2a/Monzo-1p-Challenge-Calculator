@@ -7,7 +7,6 @@ import {
   parseChallengeStartDate,
   resolveChallengeConfig,
 } from "./monthlyTransferEmail";
-import { computeForMonth } from "./pennyChallenge";
 
 describe("defaultChallengeStartIso", () => {
   it("returns Jan 1 of year", () => {
@@ -25,6 +24,14 @@ describe("parseChallengeStartDate", () => {
 });
 
 describe("resolveChallengeConfig", () => {
+  it("calculates a reminder with the saved mid-month rate change", () => {
+    const config = resolveChallengeConfig({
+      challengeStart: "2028-02-25", challengeLength: 365, basePence: 1,
+      switchDay: 3, switchBasePence: 2,
+    }, 2028);
+    expect(computeForMonth(2, 2028, config)?.totalPence).toBe(27);
+  });
+
   it("uses defaults when challengeStart is null", () => {
     const config = resolveChallengeConfig(
       { challengeStart: null, challengeLength: 364, basePence: 1 },
@@ -167,3 +174,4 @@ describe("nextTransferPreview", () => {
     expect(preview).toBeNull();
   });
 });
+import { computeForMonth } from "./pennyChallenge";

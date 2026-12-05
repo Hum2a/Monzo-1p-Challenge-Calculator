@@ -8,6 +8,22 @@ import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { db } from "@/lib/db";
 import { sendMagicLinkEmail } from "@/lib/magicLinkEmail";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { signInEmailSchema } from "@/lib/validation";
+
+type SignInLimit = { limit(input: { key: string }): Promise<{ success: boolean }> };
+
+async function allowMagicLink(address: string, request: Request) {
+  const { env } = await getCloudflareContext({ async: true }).catch(() => ({ env: {} }));
+  const { SIGN_IN_IP_LIMIT: ipLimit, SIGN_IN_EMAIL_LIMIT: emailLimit } = env as {
+    SIGN_IN_IP_LIMIT?: SignInLimit;
+    SIGN_IN_EMAIL_LIMIT?: SignInLimit;
+  };
+  if (!ipLimit || !emailLimit) return;
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const results = await Promise.all([ipLimit.limit({ key: ip }), emailLimit.limit({ key: address })]);
+  if (results.some(({ success }) => !success)) throw new Error("Sign-in email rate limit exceeded");
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
@@ -17,13 +33,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         process.env.AUTH_RESEND_FROM ??
         "1p Challenge <noreply@monzo-1p-challenge-calculator.online>",
       apiKey: process.env.AUTH_RESEND_KEY,
-      sendVerificationRequest: async ({ identifier, url, provider }) => {
+      sendVerificationRequest: async ({ identifier, url, provider, request }) => {
+        const address = signInEmailSchema.parse(identifier);
+        await allowMagicLink(address, request);
         const apiKey = provider.apiKey;
         const from = provider.from;
         if (!apiKey || !from) {
           throw new Error("Resend is not configured");
         }
-        await sendMagicLinkEmail({ to: identifier, url, from, apiKey });
+        await sendMagicLinkEmail({ to: address, url, from, apiKey });
       },
     }),
   ],

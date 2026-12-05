@@ -4,11 +4,15 @@
   "main": "worker.ts",
   "compatibility_date": "2026-02-27",
   "compatibility_flags": ["nodejs_compat"],
+  "ratelimits": [
+    { "name": "SIGN_IN_IP_LIMIT", "namespace_id": "101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SIGN_IN_EMAIL_LIMIT", "namespace_id": "102", "simple": { "limit": 3, "period": 60 } }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
   "triggers": {
-    "crons": []
+    "crons": ["0 8,9 1 * *"]
   }
 }

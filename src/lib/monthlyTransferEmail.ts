@@ -19,6 +19,8 @@ export type UserEmailPrefs = {
   challengeStart: string | null;
   challengeLength: number;
   basePence: number;
+  switchDay?: number | null;
+  switchBasePence?: number | null;
 };
 
 export type MonthlyEmailPayload = {
@@ -42,7 +44,7 @@ export function defaultChallengeStartIso(year: number): string {
 }
 
 export function resolveChallengeConfig(
-  prefs: Pick<UserEmailPrefs, "challengeStart" | "challengeLength" | "basePence">,
+  prefs: Pick<UserEmailPrefs, "challengeStart" | "challengeLength" | "basePence" | "switchDay" | "switchBasePence">,
   year: number
 ): ChallengeConfig {
   const startIso = prefs.challengeStart ?? defaultChallengeStartIso(year);
@@ -57,6 +59,8 @@ export function resolveChallengeConfig(
     startDate: parseChallengeStartDate(startIso),
     challengeLengthDays: length,
     basePence: base,
+    switchDay: prefs.switchDay,
+    switchBasePence: prefs.switchBasePence,
   };
 }
 
@@ -146,6 +150,7 @@ export async function sendResendEmail(payload: {
   subject: string;
   text: string;
   html: string;
+  idempotencyKey?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const apiKey = process.env.AUTH_RESEND_KEY;
   const from =
@@ -161,6 +166,7 @@ export async function sendResendEmail(payload: {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      ...(payload.idempotencyKey && { "Idempotency-Key": payload.idempotencyKey }),
     },
     body: JSON.stringify({
       from,
@@ -196,11 +202,13 @@ export async function runMonthlyTransferEmails(
   year: number
 ): Promise<MonthlyRunResult> {
   const { db } = await import("@/lib/db");
+  const period = [year, String(month).padStart(2, "0")].join("-");
   const users = await db.user.findMany({
     where: {
       monthlyEmailEnabled: true,
       email: { not: null },
       challengeStart: { not: null },
+      reminderDeliveries: { none: { month: period } },
     },
     select: {
       id: true,
@@ -209,6 +217,8 @@ export async function runMonthlyTransferEmails(
       challengeStart: true,
       challengeLength: true,
       basePence: true,
+      switchDay: true,
+      switchBasePence: true,
     },
   });
 
@@ -237,8 +247,10 @@ export async function runMonthlyTransferEmails(
       basePence: config.basePence,
     });
 
-    const sendResult = await sendResendEmail(payload);
+    const sendResult = await sendResendEmail({ ...payload, idempotencyKey: ["monthly", user.id, period].join("/") })
+      .catch(() => ({ ok: false as const, error: "Could not reach Resend" }));
     if (sendResult.ok) {
+      await db.reminderDelivery.createMany({ data: [{ userId: user.id, month: period }], skipDuplicates: true });
       sent++;
     } else {
       errors++;

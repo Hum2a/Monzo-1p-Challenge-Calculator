@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
-import { format, addDays } from "date-fns";
+import { shareParamsSchema } from "@/lib/validation";
+import { format, addDays, parseISO } from "date-fns";
 import {
   computeNextNDays,
   computeForMonth,
@@ -50,8 +51,7 @@ function loadFromStorage(): Partial<ShareParams> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return parsed as Partial<ShareParams>;
+    return shareParamsSchema.safeParse(JSON.parse(raw)).data ?? {};
   } catch {
     return {};
   }
@@ -97,7 +97,7 @@ export function Calculator() {
   const [hasSwitch, setHasSwitch] = React.useState(false);
   const [switchDay, setSwitchDay] = React.useState<number | null>(null);
   const [switchDate, setSwitchDate] = React.useState<string>(
-    format(addDays(new Date(defaultChallengeStart(currentYear)), 90), "yyyy-MM-dd")
+    format(addDays(parseISO(defaultChallengeStart(currentYear)), 90), "yyyy-MM-dd")
   );
   const [switchDayInputStr, setSwitchDayInputStr] = React.useState("91");
   const [switchBasePence, setSwitchBasePence] = React.useState(4);
@@ -160,8 +160,8 @@ export function Calculator() {
       return Math.min(switchDay, challengeLength);
     }
     try {
-      const d = dateToDayNumber(new Date(switchDate), {
-        startDate: new Date(challengeStart),
+      const d = dateToDayNumber(parseISO(switchDate), {
+        startDate: parseISO(challengeStart),
         challengeLengthDays: challengeLength,
       });
       if (d != null) return d;
@@ -173,7 +173,7 @@ export function Calculator() {
 
   const config: ChallengeConfig = React.useMemo(
     () => ({
-      startDate: new Date(challengeStart),
+      startDate: parseISO(challengeStart),
       challengeLengthDays: challengeLength,
       basePence,
       switchDay: hasSwitch ? effectiveSwitchDay : null,
@@ -199,7 +199,7 @@ export function Calculator() {
           config.switchBasePence
         );
       }
-      return computeNextNDays(new Date(fromDate), n, config);
+      return computeNextNDays(parseISO(fromDate), n, config);
     }
     if (mode === "month") {
       if (isMultiMonth && selectedMonths.length > 0) {
@@ -208,8 +208,8 @@ export function Calculator() {
       return computeForMonth(month, year, config);
     }
     return computeCustomRange(
-      new Date(customStart),
-      new Date(customEnd),
+      parseISO(customStart),
+      parseISO(customEnd),
       config
     );
   }, [mode, n, fromDate, month, year, customStart, customEnd, config, effectiveDayOffset, basePence, isMultiMonth, selectedMonths]);
@@ -295,7 +295,11 @@ export function Calculator() {
       setTab(st.mode as Mode);
     }
     if (st.n != null) setN(st.n);
-    if (st.month != null) setMonth(st.month);
+    const months = st.months?.length ? st.months : [st.month ?? new Date().getMonth() + 1];
+    setMonth(months[0]);
+    setSelectedMonths(months);
+    setIsMultiMonth(months.length > 1);
+    setActivePreset(null);
     if (st.year != null) setYear(st.year);
     if (st.start) { setFromDate(st.start); setCustomStart(st.start); }
     if (st.end) setCustomEnd(st.end);
@@ -396,7 +400,7 @@ export function Calculator() {
                   const val = e.target.value;
                   setChallengeStart(val);
                   if (effectiveSwitchDay != null) {
-                    setSwitchDate(format(dayNumberToDate(effectiveSwitchDay, { startDate: new Date(val), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
+                    setSwitchDate(format(dayNumberToDate(effectiveSwitchDay, { startDate: parseISO(val), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
                   }
                 }}
                 aria-label="Challenge start date"
@@ -482,7 +486,7 @@ export function Calculator() {
                   if (checked && switchDay == null) {
                     setSwitchDay(91);
                     setSwitchDayInputStr("91");
-                    setSwitchDate(format(dayNumberToDate(91, { startDate: new Date(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
+                    setSwitchDate(format(dayNumberToDate(91, { startDate: parseISO(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
                     if (switchBasePence === basePence) {
                       setSwitchBasePence(basePence === 1 ? 4 : 1);
                     }
@@ -509,7 +513,7 @@ export function Calculator() {
                         const val = e.target.value;
                         setSwitchDate(val);
                         if (val) {
-                          const d = dateToDayNumber(new Date(val), { startDate: new Date(challengeStart), challengeLengthDays: challengeLength });
+                          const d = dateToDayNumber(parseISO(val), { startDate: parseISO(challengeStart), challengeLengthDays: challengeLength });
                           if (d != null) {
                             setSwitchDay(d);
                             setSwitchDayInputStr(String(d));
@@ -534,14 +538,14 @@ export function Calculator() {
                         const parsed = Number(e.target.value);
                         if (parsed >= 1 && parsed <= challengeLength) {
                           setSwitchDay(parsed);
-                          setSwitchDate(format(dayNumberToDate(parsed, { startDate: new Date(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
+                          setSwitchDate(format(dayNumberToDate(parsed, { startDate: parseISO(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
                         }
                       }}
                       onBlur={() => {
                         const parsed = Math.max(1, Math.min(challengeLength, Number(switchDayInputStr) || 1));
                         setSwitchDay(parsed);
                         setSwitchDayInputStr(String(parsed));
-                        setSwitchDate(format(dayNumberToDate(parsed, { startDate: new Date(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
+                        setSwitchDate(format(dayNumberToDate(parsed, { startDate: parseISO(challengeStart), challengeLengthDays: challengeLength }), "yyyy-MM-dd"));
                       }}
                       aria-label="Challenge day number when daily rate swapped"
                       className="h-9 text-xs"
@@ -963,6 +967,7 @@ export function Calculator() {
 
         {tab !== "email" && (result ? (
           <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 space-y-3 transition-colors duration-200">
+            <div data-testid="calculator-total">
             {showPenceOnly ? (
               <p className="text-3xl font-bold tabular-nums text-primary" aria-live="polite">
                 {result.totalPence}p
@@ -975,6 +980,7 @@ export function Calculator() {
                 className="text-3xl font-bold text-primary"
               />
             )}
+            </div>
             {interpretation && (
               <p className="text-sm text-muted-foreground">{interpretation}</p>
             )}

@@ -7,7 +7,10 @@ on:
   workflow_dispatch:
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
   deploy:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +61,12 @@ jobs:
 
       - name: Replace @vercel/og with stub (saves ~2.1 MB for 3 MiB free tier)
         run: node scripts/replace-og-for-cf.mjs
+
+      - name: Apply additive reminder schema changes
+        run: npx prisma db execute --schema prisma/schema.prisma --file prisma/monthly-reminder.sql
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
 
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v3

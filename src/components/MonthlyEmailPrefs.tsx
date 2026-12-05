@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import type { EmailPrefs } from "@/lib/validation";
 import { formatPenceAsGBP, type ChallengeConfig } from "@/lib/pennyChallenge";
@@ -27,15 +27,17 @@ export function MonthlyEmailPrefs({
   switchBasePence,
 }: Props) {
   const { data: session, status: sessionStatus } = useSession();
+  const userEmail = session?.user?.email;
   const [enabled, setEnabled] = React.useState(false);
   const [savedStart, setSavedStart] = React.useState<string | null>(null);
+  const [savedBase, setSavedBase] = React.useState<number | null>(null);
   const [savedEnabled, setSavedEnabled] = React.useState(false);
   const [status, setStatus] = React.useState<PrefsStatus>("idle");
   const [loaded, setLoaded] = React.useState(false);
 
   const config: ChallengeConfig = React.useMemo(
     () => ({
-      startDate: new Date(challengeStart),
+      startDate: parseISO(challengeStart),
       challengeLengthDays: challengeLength === 365 ? 365 : 364,
       basePence,
       switchDay,
@@ -50,7 +52,7 @@ export function MonthlyEmailPrefs({
   );
 
   React.useEffect(() => {
-    if (!session?.user) {
+    if (!userEmail) {
       setLoaded(false);
       return;
     }
@@ -67,6 +69,7 @@ export function MonthlyEmailPrefs({
         setEnabled(on);
         setSavedEnabled(on);
         setSavedStart(data.challengeStart ?? null);
+        setSavedBase(data.basePence);
         setLoaded(true);
         setStatus("idle");
       })
@@ -79,7 +82,7 @@ export function MonthlyEmailPrefs({
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.email]);
+  }, [userEmail]);
 
   if (sessionStatus === "loading") {
     return (
@@ -112,8 +115,8 @@ export function MonthlyEmailPrefs({
         challengeStart,
         challengeLength: challengeLength === 365 ? 365 : 364,
         basePence,
-        switchDay: switchDay ?? undefined,
-        switchBasePence: switchBasePence ?? undefined,
+        switchDay: switchDay ?? null,
+        switchBasePence: switchBasePence ?? null,
       };
       const res = await fetch("/api/account/email-prefs", {
         method: "PATCH",
@@ -126,6 +129,7 @@ export function MonthlyEmailPrefs({
       setEnabled(on);
       setSavedEnabled(on);
       setSavedStart(data.challengeStart ?? null);
+      setSavedBase(data.basePence);
       setStatus("saved");
       setTimeout(() => setStatus("idle"), 2000);
     } catch {
@@ -144,9 +148,9 @@ export function MonthlyEmailPrefs({
         {previewLabel}
       </p>
 
-      {savedEnabled && savedStart && (
+      {savedEnabled && savedStart && savedBase !== null && (
         <p className="text-xs text-muted-foreground">
-          Active for start {savedStart} ({basePence}x scale · +{basePence}p/day). Saving again updates the reminder to the
+          Active for start {savedStart} ({savedBase}x starting scale). Saving again updates the reminder to the
           challenge settings above.
         </p>
       )}
