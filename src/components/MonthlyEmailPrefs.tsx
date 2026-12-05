@@ -51,6 +51,7 @@ export function MonthlyEmailPrefs({
     [config]
   );
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Clear stale settings and disable editing while fetching account preferences. */
   React.useEffect(() => {
     if (!userEmail) {
       setLoaded(false);
@@ -83,6 +84,7 @@ export function MonthlyEmailPrefs({
       cancelled = true;
     };
   }, [userEmail]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   if (sessionStatus === "loading") {
     return (

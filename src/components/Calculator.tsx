@@ -111,6 +111,7 @@ export function Calculator() {
   const { data: session } = useSession();
 
   // Hydrate from URL or localStorage
+  /* eslint-disable react-hooks/set-state-in-effect -- Browser-only settings become available after hydration. */
   React.useEffect(() => {
     const params = typeof window !== "undefined"
       ? safeParseShareParams(new URLSearchParams(window.location.search))
@@ -148,9 +149,11 @@ export function Calculator() {
       if (merged.switchBasePence != null) setSwitchBasePence(merged.switchBasePence);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Sync day input display when firstDayOffset is set externally (URL, load)
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the editable day when a different plan is loaded.
     if (firstDayOffset != null) setDayInputStr(String(firstDayOffset));
   }, [firstDayOffset]);
 
@@ -261,6 +264,7 @@ export function Calculator() {
         .then((data) => data?.states && setSavedStates(data.states))
         .catch(() => {});
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clear account-only plans when the user signs out.
       setSavedStates([]);
     }
   }, [session?.user]);
