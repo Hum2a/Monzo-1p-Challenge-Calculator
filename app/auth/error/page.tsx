@@ -3,18 +3,19 @@ import Link from "next/link";
 import { SiteShell } from "@/components/SiteShell";
 import { FadeIn } from "@/components/FadeIn";
 import { Button } from "@/components/ui/button";
+import { z } from "zod";
 
 const ERROR_COPY: Record<string, string> = {
   Verification:
     "The sign-in link may have expired or already been used. Please request a new one.",
   EmailSignin:
-    "We couldn't send the magic link. Check that Resend is configured (API key + verified domain for the From address) and try again.",
+    "We couldn’t send the sign-in email. Check your email address and try again.",
   EmailSignInError:
-    "We couldn't send the magic link. Check that Resend is configured (API key + verified domain for the From address) and try again.",
+    "We couldn’t send the sign-in email. Check your email address and try again.",
   Configuration:
-    "Auth isn't configured correctly on the server (AUTH_SECRET, AUTH_URL, AUTH_RESEND_KEY, or database). Check Cloudflare secrets.",
+    "Sign-in is temporarily unavailable. Please try again in a moment.",
   AdapterError:
-    "Could not reach the database. The app needs the Neon serverless Prisma adapter on Cloudflare Workers — redeploy after the fix, and confirm DATABASE_URL is set.",
+    "Sign-in is temporarily unavailable. Please try again in a moment.",
   AccessDenied: "Sign-in was denied for this account.",
   OAuthSignin: "Could not start sign-in. Please try again.",
   OAuthCallback: "Sign-in callback failed. Please try again.",
@@ -25,11 +26,11 @@ const ERROR_COPY: Record<string, string> = {
 export default async function AuthErrorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const error = params.error ?? "Default";
-  const message = ERROR_COPY[error] ?? ERROR_COPY.Default;
+  const error = z.enum(Object.keys(ERROR_COPY)).catch("Default").parse(params.error);
+  const message = ERROR_COPY[error];
 
   return (
     <SiteShell compact>

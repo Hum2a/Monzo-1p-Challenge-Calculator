@@ -103,7 +103,7 @@ export function SiteShell({ children, compact = false, className }: SiteShellPro
             This is not financial advice. Always do your own research before
             saving or investing.
           </p>
-          <p>Your data stays in your browser. No account required.</p>
+          <p>Use the calculator as a guest, or sign in to save your plans and email reminders to your account.</p>
         </div>
       </motion.footer>
     </div>

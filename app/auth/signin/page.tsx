@@ -12,8 +12,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { BorderBeam } from "@/components/magicui/border-beam";
+import { signInDestinationSchema } from "@/lib/validation";
+import { z } from "zod";
 
-export default function SignInPage() {
+export default async function SignInPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const destination = signInDestinationSchema.parse(params.destination);
+  const invalidEmail = z.literal("InvalidEmail").safeParse(params.error).success;
   return (
     <SiteShell compact>
       <div className="flex items-center justify-center px-4 py-12">
@@ -29,9 +36,9 @@ export default function SignInPage() {
                   height={48}
                 />
               </div>
-              <CardTitle>Sign in</CardTitle>
+              <CardTitle><h1>Sign in or create an account</h1></CardTitle>
               <CardDescription>
-                Enter your email to receive a magic link. No password needed.
+                We’ll email you a sign-in link. Opening it creates your account on your first visit.
               </CardDescription>
             </CardHeader>
             <CardContent className="relative z-10">
@@ -40,18 +47,24 @@ export default function SignInPage() {
                 method="POST"
                 className="space-y-4"
               >
+                <input type="hidden" name="destination" value={destination} />
                 <label className="block">
                   <span className="text-sm font-medium">Email</span>
                   <Input
                     type="email"
                     name="email"
                     required
+                    autoComplete="email"
+                    maxLength={254}
+                    aria-invalid={invalidEmail || undefined}
+                    aria-describedby={invalidEmail ? "invalid-email" : undefined}
                     placeholder="you@example.com"
                     className="mt-1"
                   />
                 </label>
+                {invalidEmail && <p id="invalid-email" role="alert" className="text-sm text-destructive">Enter a valid email address.</p>}
                 <Button type="submit" className="w-full">
-                  Send magic link
+                  Email me a sign-in link
                 </Button>
               </form>
               <p className="mt-4 text-center text-sm text-muted-foreground">

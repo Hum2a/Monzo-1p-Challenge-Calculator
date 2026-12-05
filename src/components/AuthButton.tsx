@@ -18,9 +18,9 @@ export function AuthButton() {
   if (session?.user) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground truncate max-w-[120px]">
-          {session.user.email}
-        </span>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/account">My account</Link>
+        </Button>
         <form action={async () => await signOut({ callbackUrl: "/" })}>
           <Button type="submit" variant="ghost" size="sm">
             Sign out

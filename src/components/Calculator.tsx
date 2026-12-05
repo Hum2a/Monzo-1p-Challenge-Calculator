@@ -1057,6 +1057,7 @@ export function Calculator() {
               <Save className="size-4" />
               {saveStatus === "saving" ? "Saving..." : saveStatus === "saved" ? "Saved!" : "Save to account"}
             </Button>
+            {saveStatus === "error" && <p role="alert" className="text-sm text-destructive">Couldn’t save your plan. Please try again.</p>}
             {savedStates.length > 0 && (
               <select
                 className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors duration-200"

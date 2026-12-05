@@ -66,6 +66,10 @@ export const savedStateSchema = z.object({
   state: shareParamsSchema,
 });
 
+export const signInEmailSchema = z.string().trim().max(254).email().toLowerCase();
+
+export const signInDestinationSchema = z.enum(["/", "/account"]).catch("/");
+
 /** Account monthly email prefs */
 export const emailPrefsSchema = z.object({
   monthlyEmailEnabled: z.boolean(),

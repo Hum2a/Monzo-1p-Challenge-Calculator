@@ -42,6 +42,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Accounts and saved plans
+
+Choose **Sign in to save**, enter your email, and open the sign-in link. The first sign-in creates your account. After setting up your challenge, choose **Save to account**. **My account** shows the monthly savings total for a saved plan and month, including saved rate changes. It uses your browser sign-in.
+
 ### Local Cloudflare preview
 
 To run the app in the Cloudflare Workers runtime locally (closer to production):
@@ -51,6 +55,30 @@ npm run preview
 ```
 
 Uses `.dev.vars` for secrets (copy from `.dev.vars.example`).
+
+## Ask a bot for a monthly savings total
+
+The `monthly_savings` MCP tool uses the same monthly calculation as the app and returns integer pence and a formatted GBP total. It defaults to the current calendar month in Europe/London, starting on 1 January of the target year, with a 364-day challenge and a 1p daily increment. You can supply a different start date, length, increment, or mid-challenge rate change in your prompt. The tool calculates from the settings supplied in the prompt and has no access to saved plans or bank accounts.
+
+> Use the 1p Challenge tool to tell me how much to set aside in February 2027. My challenge starts on 15 January 2027, lasts 365 days, and uses the 1p rate.
+
+| Bot | Setup |
+|---|---|
+| Codex | Run `npm install` using Node.js 22 or later and start a new chat from the trusted project. `.codex/config.toml` registers `penny_challenge`. Use `codex mcp list` to confirm. |
+| Claude Code | From the project root, start Claude Code and approve `penny_challenge` from `.mcp.json` when prompted. Run `/mcp` to check it. The local server uses the same Node.js and npm setup as Codex. |
+| Grok Bot | After the app is deployed with `/api/mcp`, choose **Connect apps → Add a custom connector → Remote HTTPS**. Name it **1p Challenge**, set the server URL to `https://monzo-1p-challenge-calculator.online/api/mcp`, leave auth and headers blank, and choose **Add plugin**. |
+
+The remote endpoint is a public, read-only Streamable HTTP server. Codex and Claude Code use the same tools over local standard input/output. The project uses `@modelcontextprotocol/sdk` to provide both transports, protocol handling, and schema validation.
+
+### Bot reminders
+
+Use the following wording in whichever bot should deliver the reminder. Include custom challenge settings if you use them.
+
+> At 9 am Europe/London on the first day of every month, use the 1p Challenge `monthly_savings` tool to calculate this calendar month's savings transfer. Tell me the month, GBP amount, and challenge settings used in this chat. If the tool is unavailable, tell me the calculation could not be verified.
+
+- In **Codex**, use a scheduled task in the project chat. Keep the computer on and the app running for the local tool. [Codex scheduled tasks](https://learn.chatgpt.com/docs/automations?surface=app)
+- In **Claude Code**, use a local scheduled task in Claude Desktop's **Code → Scheduled** view. For a cloud scheduled task, add the deployed HTTPS endpoint as a custom connector and select it in the task. [Claude connectors](https://claude.ai/customize/connectors) · [Claude Code cloud scheduled tasks](https://code.claude.com/docs/en/routines)
+- In **Grok Bot**, run the sample prompt once after adding the connector, then send the reminder prompt in the same bot chat and verify the schedule under **Routines**. [Grok Bot routines](https://docs.grok.com/grok-bot/skills-routines-and-automations)
 
 ## Production Stack
 
@@ -79,7 +107,7 @@ Copy-first motion components live under `src/components/animate-ui`, `magicui`, 
 
 ### Monthly transfer emails
 
-Monthly emails are **on by default** for accounts. Users can turn them off under **Monthly transfer email** on the calculator. On the 1st of each month at **08:00 UTC**, [GitHub Actions](.github/workflows/monthly-transfer-email.yml) calls `/api/cron/monthly-transfer` (Cloudflare Worker cron triggers are disabled on Free — 5 crons/account limit).
+Monthly emails are **opt-in**. Turn them on in the calculator’s **Email** tab and choose **Save reminder**. On the 1st of each month at **08:00 UTC**, [GitHub Actions](.github/workflows/monthly-transfer-email.yml) calls `/api/cron/monthly-transfer` (Cloudflare Worker cron triggers are disabled on Free — 5 crons/account limit).
 
 Ensure repo secrets include `AUTH_URL` and `CRON_SECRET`. You can also run manually via **Actions → Monthly transfer emails → Run workflow**, or:
 

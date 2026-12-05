@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "penny_challenge": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["--experimental-strip-types", "${CLAUDE_PROJECT_DIR:-.}/scripts/challenge-mcp.mts"]
+    }
+  }
+}
