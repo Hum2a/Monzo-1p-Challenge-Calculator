@@ -104,6 +104,10 @@ describe("computeNextNDays", () => {
 });
 
 describe("computeForMonth - 2026", () => {
+  it("excludes the preceding month when the challenge starts on the first", () => {
+    expect(computeForMonth(12, 2025, config364)).toBeNull();
+  });
+
   it("January 2026 (days 1-31)", () => {
     const r = computeForMonth(1, 2026, config364);
     expect(r).not.toBeNull();

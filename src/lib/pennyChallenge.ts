@@ -5,7 +5,7 @@
 
 import {
   addDays,
-  differenceInDays,
+  differenceInCalendarDays,
   startOfMonth,
   endOfMonth,
   addMonths,
@@ -107,7 +107,7 @@ export function dateToDayNumber(
   date: Date,
   config: ChallengeConfig
 ): number | null {
-  const diff = differenceInDays(date, config.startDate);
+  const diff = differenceInCalendarDays(date, config.startDate);
   if (diff < 0 || diff >= config.challengeLengthDays) return null;
   return diff + 1;
 }
