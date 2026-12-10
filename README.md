@@ -157,7 +157,7 @@ npm run cron:trigger
    cp .dev.vars.production.example .dev.vars.production
    # Edit .dev.vars.production with real production secrets
    ```
-2. Run `npm run deploy` – **syncs Cloudflare secrets first** from `.dev.vars.production`, then builds and deploys.
+2. Run `npm run deploy` – builds and deploys, then **syncs Cloudflare secrets** from `.dev.vars.production`. Secrets are uploaded after deploy so `wrangler secret put` does not fail when a newer, undeployed Worker version already exists.
    - Use `npm run deploy -- --no-secrets` only if secrets are already set and you want to skip the upload step.
 
 *(Windows can fail on deploy—use WSL or GitHub Actions.)*
@@ -168,7 +168,7 @@ npm run cron:trigger
 
 **Important:** Use **Workers** (not Pages). Create → Workers & Pages → Workers → Create Worker → Connect to Git.
 
-1. **Build command:** `npm run build:workers` (or `npx opennextjs-cloudflare build && node scripts/replace-og-for-cf.mjs`)
+1. **Build command:** `npm run build:workers` (required). Plain `next build` / `npm run build` does not produce the OpenNext output (`.open-next/`) this Worker deploys. Equivalent explicit command: `npx opennextjs-cloudflare build && node scripts/replace-og-for-cf.mjs`
 2. **Deploy command:** `npx wrangler deploy` (default)
 3. **Framework preset:** None (or override if it defaults to Next.js)
 4. **Build variables:** Add `AUTH_SECRET`, `AUTH_URL`, `DATABASE_URL`, `DIRECT_URL`, `AUTH_RESEND_KEY`, `AUTH_RESEND_FROM`, `CRON_SECRET`
@@ -204,7 +204,7 @@ Do **not** use `npm run build` (that runs `next build` and produces the wrong ou
 
 The Worker needs runtime secrets (AUTH_SECRET, AUTH_URL, DATABASE_URL, DIRECT_URL, AUTH_RESEND_KEY, AUTH_RESEND_FROM, CRON_SECRET). If they are missing, auth or monthly emails will fail.
 
-- **GitHub Actions:** The workflow uploads secrets **before** deploy. Ensure all 7 vars are set in repo Settings → Secrets and variables → Actions. `AUTH_URL` must be `https://monzo-1p-challenge-calculator.online`.
+- **GitHub Actions:** The workflow uploads secrets **after** deploy. Ensure all 7 vars are set in repo Settings → Secrets and variables → Actions. `AUTH_URL` must be `https://monzo-1p-challenge-calculator.online`.
 - **Cloudflare Workers Build (connect Git):** Add secrets in the dashboard: Workers & Pages → your Worker → Settings → Variables and Secrets → Add variable (encrypted).
 - **Manual deploy:** Run `npm run deploy` (loads `.dev.vars.production` and uploads secrets) or set them once: `npx wrangler secret put AUTH_SECRET`, etc.
 
@@ -216,8 +216,8 @@ The Worker needs runtime secrets (AUTH_SECRET, AUTH_URL, DATABASE_URL, DIRECT_UR
 | `npm run build` | Next.js build |
 | `npm run build:cf` | Cloudflare build |
 | `npm run build:workers` | Cloudflare build + OG stub (for Workers Build) |
-| `npm run deploy` | Sync Cloudflare secrets from `.dev.vars.production`, then build + deploy |
-| `npm run deploy:cf` | Same as `deploy` (secrets synced first) |
+| `npm run deploy` | Build + deploy, then sync Cloudflare secrets from `.dev.vars.production` |
+| `npm run deploy:cf` | Same as `deploy` (secrets synced after deploy) |
 | `npm run deploy:prod` | Alias of `npm run deploy` |
 | `npm run cron:trigger` | Manually run the monthly transfer email job |
 | `npm run db:generate` | Generate Prisma client |
