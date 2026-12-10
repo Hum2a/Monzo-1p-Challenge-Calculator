@@ -2,6 +2,7 @@
   "name": "monzo-1p-challenge-calculator",
   "version": "0.1.1",
   "private": true,
+  "packageManager": "npm@11.19.1",
   "scripts": {
     "postinstall": "prisma generate",
     "dev": "next dev",
@@ -36,7 +37,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "lucide-react": "^0.575.0",
+    "lucide-react": "^0.577.0",
     "motion": "^13.4.0",
     "next": "^16.5.0",
     "next-auth": "^5.0.0-beta.32",
