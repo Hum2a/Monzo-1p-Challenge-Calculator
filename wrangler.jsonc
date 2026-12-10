@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "monzo-1p-challenge-calculator",
+  // Workers Builds must use `npm run build:workers`. Plain `next build` does not produce the OpenNext output this config deploys.
+  // `workers_dev` stays at its default (on). Preview URLs stay off so a deploy cannot turn them back on.
+  "preview_urls": false,
   "main": "worker.ts",
   "compatibility_date": "2026-02-27",
   "compatibility_flags": ["nodejs_compat"],

@@ -7,13 +7,15 @@ alwaysApply: false
 # Deployment (Cloudflare)
 
 ## Build
+- Workers Builds and CI must use `npm run build:workers` (OpenNext build + OG stub). Plain `next build` does not produce `.open-next/`.
 - `npm run build:cf` or `opennextjs-cloudflare build`
 - Output: `.open-next/`
 - Wrangler uses `.open-next/worker.js` and `.open-next/assets`
 
 ## Config
-- wrangler.jsonc: main, compatibility_date, nodejs_compat, assets
+- wrangler.jsonc: main, compatibility_date, nodejs_compat, assets, `preview_urls: false` (leave `workers_dev` unset)
 - open-next.config.ts: defineCloudflareConfig()
+- Upload Worker secrets after `wrangler deploy`. `wrangler secret put` fails when the latest version is not the deployed one.
 
 ## Env Vars
 - Set in Cloudflare Workers Build: AUTH_SECRET, AUTH_URL, DATABASE_URL, DIRECT_URL, AUTH_RESEND_KEY, AUTH_RESEND_FROM

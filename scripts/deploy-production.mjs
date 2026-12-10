@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
- * Production deploy: sync Cloudflare secrets, then build + deploy.
+ * Production deploy: build + deploy, then sync Cloudflare secrets.
  * Run: npm run deploy | npm run deploy:prod | npm run deploy:cf
  *
- * Loads .dev.vars.production, uploads secrets first, then builds and deploys.
- * Pass --no-secrets to skip the upload step.
+ * Loads .dev.vars.production into the build environment, deploys, then uploads
+ * secrets. `wrangler secret put` fails when a newer Worker version exists but
+ * is not deployed (for example a Workers Builds upload). Deploying first makes
+ * the version we just shipped the latest live version, so the secret update
+ * can roll forward. Pass --no-secrets to skip the upload step.
  */
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
@@ -49,7 +52,7 @@ for (const line of content.split("\n")) {
 console.log("Loaded production vars from .dev.vars.production");
 
 function uploadSecrets() {
-  console.log("\nUploading secrets to Cloudflare (before deploy)...");
+  console.log("\nUploading secrets to Cloudflare (after deploy)...");
   const isWin = process.platform === "win32";
   for (const [key, value] of Object.entries(secrets)) {
     const tempPath = join(tmpdir(), `wrangler-secret-${key}-${Date.now()}`);
@@ -78,12 +81,6 @@ function uploadSecrets() {
   console.log("Secrets uploaded.\n");
 }
 
-if (!skipSecrets) {
-  uploadSecrets();
-} else {
-  console.log("Skipping secret upload (--no-secrets).\n");
-}
-
 console.log("Running build + deploy...\n");
 
 execSync(
@@ -94,5 +91,11 @@ execSync(
     cwd: root,
   }
 );
+
+if (!skipSecrets) {
+  uploadSecrets();
+} else {
+  console.log("Skipping secret upload (--no-secrets).\n");
+}
 
 console.log("\nDeploy complete.");
