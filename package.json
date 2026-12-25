@@ -60,7 +60,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.0.18",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.176.2"
   },
   "overrides": {
     "terser": "^5.51.3",
